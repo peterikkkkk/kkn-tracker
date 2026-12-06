@@ -1,9 +1,9 @@
-name: Proses catatan (tiap jam)
+name: Proses catatan (tiap 15 menit)
 
 on:
   # Jadwal dinyalakan SETELAH uji coba selesai (Langkah 6).
   # schedule:
-  #   - cron: "7 * * * *"   # tiap jam, menit ke-7 (bisa telat 5-30 menit)
+  #   - cron: "4,19,34,49 * * * *"   # tiap 15 menit (bisa telat 5-30 menit)
   workflow_dispatch:
     inputs:
       channel_id:
