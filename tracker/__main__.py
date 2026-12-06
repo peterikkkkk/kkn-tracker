@@ -18,8 +18,12 @@ from .util import parse_date, today_wib
 
 def make_gemini(store):
     from .gemini import Gemini
+    from .sheets import default_pengaturan
 
-    models = [m for m in store.setting("model_gemini", "gemini-2.5-flash").split(",")]
+    default = dict((r[0], r[1]) for r in default_pengaturan(""))["model_gemini"]
+    models = [m.strip() for m in store.setting("model_gemini", default).split(",")]
+    # Model bawaan selalu ikut jadi cadangan terakhir (kalau model di Sheets sudah tidak tersedia)
+    models += [m.strip() for m in default.split(",") if m.strip() not in models]
     return Gemini(config.get("GEMINI_API_KEY"), models, float(store.setting_int("jeda_detik", 7)))
 
 

@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 
 import requests
 
 BASE = "https://generativelanguage.googleapis.com/v1beta"
+HARD_TIMEOUT_S = 90
 
 
 class GeminiUnavailable(Exception):
@@ -76,6 +78,26 @@ class Gemini:
             time.sleep(self.delay - gap)
         self._last = time.time()
 
+    def _post(self, url: str, body: dict, limit_s: float = HARD_TIMEOUT_S) -> requests.Response:
+        """POST dengan batas waktu TOTAL (timeout bawaan requests hanya per potongan data,
+        dan server kadang 'menggantung' belasan menit)."""
+        box: dict = {}
+
+        def work():
+            try:
+                box["r"] = self.s.post(url, json=body, timeout=(10, 60))
+            except Exception as e:  # noqa: BLE001
+                box["e"] = e
+
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        t.join(limit_s)
+        if t.is_alive():
+            raise TimeoutError(f"lebih dari {int(limit_s)} detik")
+        if "e" in box:
+            raise box["e"]
+        return box["r"]
+
     def generate(self, system: str, parts: list[dict], schema: dict) -> tuple[dict, str]:
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
@@ -93,8 +115,10 @@ class Gemini:
             for attempt in range(2):
                 self._wait()
                 try:
-                    r = self.s.post(f"{BASE}/models/{model}:generateContent", json=body, timeout=120)
-                except requests.RequestException as e:
+                    r = self._post(f"{BASE}/models/{model}:generateContent", body)
+                except (requests.RequestException, TimeoutError) as e:
+                    if isinstance(e, TimeoutError):
+                        self.exhausted.add(model)  # model lambat sekali: jangan dipakai lagi di putaran ini
                     errors.append(f"{model}: koneksi ({e.__class__.__name__})")
                     break
                 if r.status_code == 429:

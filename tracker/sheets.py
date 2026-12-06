@@ -38,7 +38,7 @@ ADMIN_DEFAULT = "Peter"
 
 def default_pengaturan(today_iso: str) -> list[list[str]]:
     return [
-        ["model_gemini", "gemini-2.5-flash, gemini-flash-latest, gemini-2.5-flash-lite, gemini-flash-lite-latest",
+        ["model_gemini", "gemini-3.5-flash, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest",
          "Urutan model Gemini, pisahkan dengan koma. Kalau model pertama kuotanya habis/error, dipakai berikutnya."],
         ["jeda_detik", "7", "Jeda antar permintaan ke Gemini (detik) supaya tidak lewat batas per menit."],
         ["maks_pesan_per_jalan", "40", "Maksimal pesan yang dibaca AI per putaran (sisanya putaran berikutnya)."],
