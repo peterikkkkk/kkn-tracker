@@ -52,7 +52,7 @@ def build_rekap(catatan: list[dict], members: list[str], today: dt.date, antre: 
     else:
         lines.append("Belum ada pengeluaran yang tercatat hari ini.")
     lines.append("")
-    lines.append(f"Total sejak awal KKN: **{rupiah(sum(r['_nom'] for r in sampai))}**")
+    lines.append(f"Total sejak awal KKN s.d. {tgl_pendek(today)}: **{rupiah(sum(r['_nom'] for r in sampai))}**")
 
     prob = problems(catatan)
     if prob or antre:

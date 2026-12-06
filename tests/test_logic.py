@@ -201,7 +201,7 @@ class TestRekap(unittest.TestCase):
         self.assertIn("Minggu, 6 Desember 2026", text)
         self.assertIn("Total kelompok hari ini: **Rp 30.000**", text)
         self.assertIn("Kategori terbanyak: Makan & Minum", text)
-        self.assertIn("Total sejak awal KKN: **Rp 35.000**", text)
+        self.assertIn("Total sejak awal KKN s.d. 6 Des: **Rp 35.000**", text)
         self.assertIn("Foto buram", text)
         self.assertIn("2 pesan masih antre", text)
 
