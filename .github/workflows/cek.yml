@@ -2,6 +2,10 @@ name: Cek koneksi & siapkan Sheets
 
 on:
   workflow_dispatch:
+    inputs:
+      atur:
+        description: "Ubah pengaturan, format kunci=nilai (boleh beberapa, pisahkan spasi)"
+        required: false
 
 permissions:
   contents: read
@@ -25,5 +29,13 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Siapkan tab Google Sheets
         run: python -m tracker setup
+      - name: Ubah pengaturan
+        if: ${{ inputs.atur != '' }}
+        env:
+          ATUR: ${{ inputs.atur }}
+        run: |
+          for pair in $ATUR; do
+            python -m tracker atur "${pair%%=*}" "${pair#*=}"
+          done
       - name: Cek koneksi
         run: python -m tracker cek

@@ -106,6 +106,21 @@ def cmd_rekap(args):
     print("Rekap terkirim:\n" + text)
 
 
+def cmd_atur(args):
+    from .sheets import TAB_PENGATURAN
+
+    store = open_store()
+    ws = store.ws(TAB_PENGATURAN)
+    rows = ws.get_all_values()
+    for i, r in enumerate(rows, start=1):
+        if r and r[0].strip() == args.kunci:
+            ws.update(range_name=f"B{i}", values=[[args.nilai]], value_input_option="RAW")
+            print(f"Pengaturan {args.kunci} = {args.nilai!r} (sebelumnya {r[1] if len(r) > 1 else ''!r})")
+            return
+    ws.append_rows([[args.kunci, args.nilai, ""]], value_input_option="RAW", table_range="A1")
+    print(f"Pengaturan baru {args.kunci} = {args.nilai!r}")
+
+
 def cmd_dashboard(args):
     from .dashboard import build_data, write_data
 
@@ -147,6 +162,10 @@ def main(argv=None):
     r.add_argument("--tanggal", help="YYYY-MM-DD (default: hari ini WIB)")
     r.add_argument("--lihat", action="store_true", help="hanya tampilkan, jangan kirim")
     r.set_defaults(fn=cmd_rekap)
+    a = sub.add_parser("atur")
+    a.add_argument("kunci")
+    a.add_argument("nilai")
+    a.set_defaults(fn=cmd_atur)
     db = sub.add_parser("dashboard")
     db.add_argument("--out", default="site/data.json")
     db.set_defaults(fn=cmd_dashboard)
