@@ -1,0 +1,46 @@
+name: Rekap harian (23.00 WIB)
+
+on:
+  # Jadwal dinyalakan SETELAH uji coba selesai (Langkah 7).
+  # schedule:
+  #   - cron: "0 16 * * *"   # 16.00 UTC = 23.00 WIB (bisa telat 5-30 menit)
+  workflow_dispatch:
+    inputs:
+      tanggal:
+        description: "Tanggal rekap (YYYY-MM-DD), kosong = hari ini"
+        required: false
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rekap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      SHEET_ID: ${{ secrets.SHEET_ID }}
+      CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Proses pesan terakhir dulu
+        run: python -m tracker proses
+        continue-on-error: true
+      - name: Kirim rekap
+        run: |
+          if [ -n "${{ inputs.tanggal }}" ]; then
+            python -m tracker rekap --tanggal "${{ inputs.tanggal }}"
+          else
+            python -m tracker rekap
+          fi
