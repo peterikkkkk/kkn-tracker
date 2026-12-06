@@ -1,4 +1,4 @@
-📒 **Cara catat pengeluaran pribadi KKN di #catat-pengeluaran**
+// 📒 **Cara catat pengeluaran pribadi KKN di #catat-pengeluaran**
 
 **1. Kirim pengeluaranmu** (chat biasa atau foto struk/bukti transfer):
 • `beli makan 20k` · `laundry 10rb` · `kemarin bensin 30rb`
