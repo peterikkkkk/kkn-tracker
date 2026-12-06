@@ -47,6 +47,9 @@ def cmd_cek(_):
         store = open_store()
         store.load()
         print(f"✅ Google Sheets: '{store.sh.title}' ({len(store.members)} anggota, {len(store.catatan)} catatan)")
+        for c in store.catatan[-10:]:
+            print(f"   catatan: Tanggal={c.get('Tanggal')!r} -> {parse_date(c.get('Tanggal'))} · "
+                  f"Status={c.get('Status')!r} · Nominal={c.get('Nominal')!r}")
     except Exception as e:  # noqa: BLE001
         ok = False
         store = None
