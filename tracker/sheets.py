@@ -18,7 +18,7 @@ COLS_CATATAN = [
 ]
 COLS_PESAN = [
     "Message ID", "Waktu Kirim", "Pengirim", "Pengirim ID", "Isi", "Lampiran", "Balas Ke", "Target",
-    "Status", "Percobaan", "Error Terakhir", "Balasan Bot ID", "Diperbarui",
+    "Status", "Percobaan", "Error Terakhir", "Balasan Bot ID", "Diperbarui", "Channel",
 ]
 COLS_ANGGOTA = ["Nama", "Discord Username", "Discord User ID", "Admin"]
 COLS_PENGATURAN = ["Kunci", "Nilai", "Keterangan"]
@@ -107,10 +107,15 @@ class Store:
                 ws = self.sh.add_worksheet(name, rows=1000, cols=len(cols))
                 done.append(f"tab {name} dibuat")
             self._ws[name] = ws
+            if ws.col_count < len(cols):
+                ws.add_cols(len(cols) - ws.col_count)
             header = ws.row_values(1)
             if not header:
                 ws.update(range_name="A1", values=[cols], value_input_option="RAW")
                 done.append(f"judul kolom {name} diisi")
+            elif header == cols[: len(header)] and len(header) < len(cols):
+                ws.update(range_name="A1", values=[cols], value_input_option="RAW")
+                done.append(f"kolom baru di {name}: {', '.join(cols[len(header):])}")
             elif header[: len(cols)] != cols:
                 self.log(f"  ! Judul kolom tab {name} berbeda dari yang diharapkan, tidak diubah.")
             reqs.append({"updateSheetProperties": {
@@ -128,7 +133,7 @@ class Store:
 
         text_cols = [(TAB_CATATAN, "Message ID", COLS_CATATAN), (TAB_ANGGOTA, "Discord User ID", COLS_ANGGOTA)]
         text_cols += [(TAB_PESAN, c, COLS_PESAN) for c in ("Message ID", "Pengirim ID", "Balas Ke", "Target",
-                                                          "Balasan Bot ID")]
+                                                          "Balasan Bot ID", "Channel")]
         for tab, col, cols in text_cols:
             reqs.append({"repeatCell": {"range": col_range(tab, col, cols),
                                         "cell": {"userEnteredFormat": {"numberFormat": {"type": "TEXT"}}},
@@ -261,6 +266,25 @@ class Store:
             ws.append_rows([[r.get(c, "") for c in COLS_CATATAN] for r in rows],
                            value_input_option="RAW", table_range="A1")
         self.catatan = [c for c in self.catatan if c["Message ID"] != str(msg_id)] + [dict(r) for r in rows]
+
+    def delete_channel_rows(self, channel_id: str) -> tuple[int, int]:
+        """Hapus data uji: baris Pesan dari channel ini + baris Catatan yang link-nya ke channel ini."""
+        channel_id = str(channel_id).strip()
+        counts = []
+        for tab, cols, test in (
+            (TAB_PESAN, COLS_PESAN, lambda d: d.get("Channel", "").strip() == channel_id),
+            (TAB_CATATAN, COLS_CATATAN, lambda d: f"/{channel_id}/" in str(d.get("Link Pesan", ""))),
+        ):
+            ws = self.ws(tab)
+            rows = ws.get_all_values()
+            idx = [i for i, r in enumerate(rows[1:], start=2) if test(dict(zip(cols, r)))]
+            reqs = [{"deleteDimension": {"range": {"sheetId": ws.id, "dimension": "ROWS",
+                                                   "startIndex": r - 1, "endIndex": r}}}
+                    for r in sorted(idx, reverse=True)]
+            if reqs:
+                self.sh.batch_update({"requests": reqs})
+            counts.append(len(idx))
+        return counts[0], counts[1]
 
     def catatan_for(self, msg_id: str) -> list[dict]:
         return [c for c in self.catatan if c["Message ID"] == str(msg_id)]

@@ -87,7 +87,8 @@ class Processor:
 
     # ------------------------------------------------------------ langkah 1
     def fetch_new(self):
-        known = [int(k) for k in self.store.pesan if k.isdigit()]
+        known = [int(k) for k, p in self.store.pesan.items()
+                 if k.isdigit() and p.get("Channel", "") in ("", self.channel_id)]
         if known:
             after = max(known)
         else:
@@ -119,6 +120,7 @@ class Processor:
                 "Status": status,
                 "Percobaan": 0,
                 "Diperbarui": now_wib().strftime("%Y-%m-%d %H:%M"),
+                "Channel": self.channel_id,
             })
             if status == "antre":
                 to_react.append(m["id"])
@@ -136,7 +138,8 @@ class Processor:
 
     # ------------------------------------------------------------ langkah 2
     def process_queue(self):
-        queue = sorted((p for p in self.store.pesan.values() if p.get("Status") in OPEN_STATUSES),
+        queue = sorted((p for p in self.store.pesan.values()
+                        if p.get("Status") in OPEN_STATUSES and p.get("Channel", "") in ("", self.channel_id)),
                        key=lambda p: int(p["Message ID"]))
         limit = self.store.setting_int("maks_pesan_per_jalan", 40)
         max_try = self.store.setting_int("maks_percobaan", 12)

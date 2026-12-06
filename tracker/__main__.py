@@ -74,8 +74,10 @@ def cmd_proses(_):
     from .processor import Processor
 
     store = open_store()
+    from .sheets import COLS_PESAN
+
     titles = {w.title for w in store.sh.worksheets()}
-    if not {"Catatan", "Anggota", "Pesan", "Pengaturan"} <= titles:
+    if not {"Catatan", "Anggota", "Pesan", "Pengaturan"} <= titles or store.ws("Pesan").row_values(1) != COLS_PESAN:
         store.setup(today_wib().isoformat())
     store.load()
     dc = Discord(config.get("DISCORD_BOT_TOKEN"))
@@ -101,6 +103,12 @@ def cmd_rekap(args):
     print("Rekap terkirim:\n" + text)
 
 
+def cmd_hapus_uji(args):
+    store = open_store()
+    n_pesan, n_catatan = store.delete_channel_rows(args.channel)
+    print(f"Data uji channel {args.channel} dihapus: {n_pesan} baris Pesan, {n_catatan} baris Catatan.")
+
+
 def cmd_uji(args):
     from .uji import run_uji
 
@@ -124,6 +132,9 @@ def main(argv=None):
     r.add_argument("--tanggal", help="YYYY-MM-DD (default: hari ini WIB)")
     r.add_argument("--lihat", action="store_true", help="hanya tampilkan, jangan kirim")
     r.set_defaults(fn=cmd_rekap)
+    h = sub.add_parser("hapus-uji")
+    h.add_argument("channel")
+    h.set_defaults(fn=cmd_hapus_uji)
     u = sub.add_parser("uji")
     u.add_argument("folder")
     u.set_defaults(fn=cmd_uji)

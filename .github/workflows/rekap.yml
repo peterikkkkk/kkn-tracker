@@ -38,9 +38,11 @@ jobs:
         run: python -m tracker proses
         continue-on-error: true
       - name: Kirim rekap
+        env:
+          TANGGAL: ${{ inputs.tanggal }}
         run: |
-          if [ -n "${{ inputs.tanggal }}" ]; then
-            python -m tracker rekap --tanggal "${{ inputs.tanggal }}"
+          if [ -n "$TANGGAL" ]; then
+            python -m tracker rekap --tanggal "$TANGGAL"
           else
             python -m tracker rekap
           fi
