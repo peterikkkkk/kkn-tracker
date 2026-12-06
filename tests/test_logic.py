@@ -206,5 +206,47 @@ class TestRekap(unittest.TestCase):
         self.assertIn("2 pesan masih antre", text)
 
 
+class FakeStore:
+    def __init__(self, members, pesan, catatan):
+        self.members, self.pesan, self.catatan = members, pesan, catatan
+
+    def set_member_id(self, m, uid):
+        m.user_id = uid
+
+    def catatan_for(self, mid):
+        return [c for c in self.catatan if c["Message ID"] == mid]
+
+    def replace_catatan(self, mid, rows):
+        self.catatan = [c for c in self.catatan if c["Message ID"] != mid] + rows
+
+    def update_pesan(self, mid, **kw):
+        self.pesan[mid].update({k.replace("_", " "): v for k, v in kw.items()})
+
+
+class FakeDiscord:
+    def user(self, uid):
+        return {"id": uid, "username": "ayambawang"}
+
+
+class TestSyncMembers(unittest.TestCase):
+    def test_username_fixed_moves_rows(self):
+        from tracker.processor import Processor
+        members = [Member("Brigitte", "brigittexx", "999", False, 3), Member("Cheri", "ayambawang", "", False, 5),
+                   Member("Rafiq", "rafiqq", "", False, 4)]
+        pesan = {"1": {"Message ID": "1", "Pengirim ID": "999", "Status": "selesai", "Channel": "C"}}
+        catatan = [{"Message ID": "1", "Anggota": "Brigitte", "Pengirim": "Brigitte", "Nominal": 9000},
+                   {"Message ID": "1", "Anggota": "Rafiq", "Pengirim": "Brigitte", "Nominal": 9000}]
+        store = FakeStore(members, pesan, catatan)
+        pr = Processor(store, FakeDiscord(), None, "C")
+        pr.log = lambda *a: None
+        pr.sync_members()
+        self.assertEqual(members[0].user_id, "")
+        self.assertEqual(members[1].user_id, "999")
+        self.assertEqual(sorted(c["Anggota"] for c in store.catatan), ["Cheri", "Rafiq"])
+        self.assertTrue(all(c["Pengirim"] == "Cheri" for c in store.catatan))
+        pr.sync_members()  # kedua kali tidak mengubah apa-apa
+        self.assertEqual(sorted(c["Anggota"] for c in store.catatan), ["Cheri", "Rafiq"])
+
+
 if __name__ == "__main__":
     unittest.main()

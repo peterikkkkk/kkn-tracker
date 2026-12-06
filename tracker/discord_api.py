@@ -68,6 +68,9 @@ class Discord:
                 break
         return out
 
+    def user(self, user_id: str) -> dict | None:
+        return self._req("GET", f"/users/{user_id}", ok404=True)
+
     def message(self, channel_id: str, message_id: str) -> dict | None:
         return self._req("GET", f"/channels/{channel_id}/messages/{message_id}", ok404=True)
 

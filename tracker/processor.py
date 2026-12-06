@@ -26,6 +26,8 @@ REACTIONS = ("⏳", "✅", "❓", "🚫")
 OPEN_STATUSES = ("antre",)
 
 
+UNREGISTERED = "Akun Discord pengirim belum terdaftar di tab Anggota"
+
 class Processor:
     def __init__(self, store: Store, discord: Discord, gemini_factory, channel_id: str, log=print):
         self.store = store
@@ -48,17 +50,68 @@ class Processor:
         return f"https://discord.com/channels/{self.guild_id or '@me'}/{self.channel_id}/{msg_id}"
 
     def member_by_author(self, author: dict) -> Member | None:
+        """Cocokkan akun Discord ke anggota. Username di tab Anggota yang menentukan:
+        ID yang tersimpan hanya dipakai kalau username-nya masih cocok (atau username tidak diketahui)."""
         uid = str(author.get("id", ""))
-        for m in self.store.members:
-            if m.user_id and m.user_id == uid:
-                return m
         uname = (author.get("username") or "").lower()
         for m in self.store.members:
+            if m.user_id and m.user_id == uid and (not uname or not m.username or m.username.lower() == uname):
+                return m
+        if not uname:
+            return None
+        for m in self.store.members:
             if m.username and m.username.lower() == uname:
-                self.store.set_member_id(m, uid)
-                self.log(f"  Anggota {m.nama} terhubung ke akun Discord @{uname}")
+                for other in self.store.members:  # ID lama yang salah tempel dilepas
+                    if other is not m and other.user_id == uid:
+                        self.store.set_member_id(other, "")
+                if m.user_id != uid:
+                    self.store.set_member_id(m, uid)
+                    self.log(f"  Anggota {m.nama} terhubung ke akun Discord @{uname}")
                 return m
         return None
+
+    def sync_members(self):
+        """Kalau admin mengganti username di tab Anggota, catatan lama ikut dibetulkan otomatis."""
+        authors = {p.get("Pengirim ID") for p in self.store.pesan.values()
+                   if p.get("Pengirim ID") and p.get("Channel", "") in ("", self.channel_id)}
+        for uid in sorted(authors):
+            try:
+                user = self.dc.user(uid)
+            except DiscordError as e:
+                self.log(f"  ! cek akun {uid} gagal: {e}")
+                continue
+            if not user:
+                continue
+            m = self.member_by_author(user)
+            for mid, p in self.store.pesan.items():
+                if p.get("Pengirim ID") != uid or p.get("Channel", "") not in ("", self.channel_id):
+                    continue
+                if p.get("Status") in ("antre", "koreksi", "ditolak", "diabaikan", "dibatalkan"):
+                    continue
+                rows = self.store.catatan_for(mid)
+                if not rows:
+                    continue
+                if m is None:
+                    continue
+                if any(r.get("Alasan") == UNREGISTERED for r in rows):
+                    self.store.update_pesan(mid, Status="antre", Percobaan=0, Error_Terakhir="",
+                                            Diperbarui=now_wib().strftime("%Y-%m-%d %H:%M"))
+                    p["Status"] = "antre"
+                    self.log(f"  Pesan {mid}: pengirim sekarang terdaftar ({m.nama}), dibaca ulang")
+                    continue
+                old = {r.get("Pengirim") for r in rows} - {m.nama, ""}
+                if not old:
+                    continue
+                fixed = []
+                for r in rows:
+                    r = {k: v for k, v in r.items() if not k.startswith("_")}
+                    if r.get("Anggota") in old:
+                        r["Anggota"] = m.nama
+                    r["Pengirim"] = m.nama
+                    fixed.append(r)
+                self.store.replace_catatan(mid, fixed)
+                self.stats["dipindah"] = self.stats.get("dipindah", 0) + 1
+                self.log(f"  Pesan {mid}: catatan dipindah dari {', '.join(sorted(old))} ke {m.nama}")
 
     def is_admin(self, user_id: str) -> bool:
         return any(m.admin and m.user_id == str(user_id) for m in self.store.members)
@@ -221,7 +274,7 @@ class Processor:
         if sender is None:
             ghost = Member(p.get("Pengirim") or "?", "", p.get("Pengirim ID", ""), False, 0)
             ctx = self._ctx(mid, ghost, False)
-            row = placeholder(ctx, "Akun Discord pengirim belum terdaftar di tab Anggota",
+            row = placeholder(ctx, UNREGISTERED,
                               anggota=p.get("Pengirim"), keterangan=(p.get("Isi") or "")[:60])
             self.store.replace_catatan(mid, [row])
             out = Outcome("perlu dicek", [row],
@@ -304,5 +357,6 @@ class Processor:
     def run(self):
         ch = self.dc.channel(self.channel_id)
         self.guild_id = ch.get("guild_id")
+        self.sync_members()
         self.fetch_new()
         self.process_queue()
