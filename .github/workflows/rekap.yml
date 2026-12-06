@@ -1,9 +1,8 @@
 name: Rekap harian (23.00 WIB)
 
 on:
-  # Jadwal dinyalakan SETELAH uji coba selesai (Langkah 7).
-  # schedule:
-  #   - cron: "0 16 * * *"   # 16.00 UTC = 23.00 WIB (bisa telat 5-30 menit)
+  schedule:
+    - cron: "0 16 * * *"   # 16.00 UTC = 23.00 WIB (bisa telat 5-30 menit)
   workflow_dispatch:
     inputs:
       tanggal:
