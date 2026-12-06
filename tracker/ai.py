@@ -87,12 +87,18 @@ Aturan isi "item" (satu pesan bisa berisi beberapa pengeluaran, mis. "makan 15k,
 6. "kategori": Makan & Minum = makan berat/nasi/warteg/katering; Jajan & Kopi = camilan, kopi, es, gorengan, minuman kekinian;
    Belanja Kebutuhan = sabun, sampo, tisu, galon, perlengkapan harian, minimarket; Transportasi = bensin, ojek, angkot, bus, parkir;
    Laundry; Kesehatan = obat, apotek, klinik; Pulsa & Internet; Oleh-oleh = buah tangan untuk dibawa pulang; sisanya Lainnya.
+7. BEBERAPA foto / bukti dalam satu pesan: SETIAP bukti = SATU item sendiri, walaupun nominal, tujuan, atau
+   waktunya mirip/sama. Jangan menganggapnya duplikat dan jangan pilih "ragu" hanya karena ada beberapa bukti.
+   Teks pesan (mis. "minum") berlaku untuk semua bukti, kecuali pengirim merincinya per bukti.
+   Satu struk tetap satu item (pakai totalnya), kecuali pengirim minta dipisah.
 """
 
 
 def user_prompt(sender: str, text: str, n_files: int, correction: dict | None = None) -> str:
     isi = text.strip() or "(tanpa teks)"
     lampiran = f"\nLampiran: {n_files} file (lihat gambar/dokumen terlampir)." if n_files else ""
+    if n_files > 1:
+        lampiran += f" Ada {n_files} bukti: catat masing-masing sebagai item terpisah (aturan 7)."
     if not correction:
         return f'Pesan dari {sender}:\n"""{isi}"""{lampiran}'
     return (

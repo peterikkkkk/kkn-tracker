@@ -192,7 +192,7 @@ class Processor:
     def _read_ai(self, msg: dict, sender_name: str, correction: dict | None = None) -> dict:
         parts = []
         files = [a for a in msg.get("attachments", []) if (a.get("content_type") or "").startswith(FILE_TYPES)]
-        for a in files[:4]:
+        for a in files[:10]:  # Discord maks 10 lampiran per pesan
             if (a.get("size") or 0) > 15_000_000:
                 continue
             data = self.dc.download(a["url"])
