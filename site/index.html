@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pengeluaran KKN Kuningan</title>
+<meta name="description" content="Ringkasan pengeluaran pribadi anggota KKN selama di Kuningan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e6e6e3;
+    --text: #191919;
+    --text-2: #5f5f5c;
+    --text-3: #8a8a86;
+    --accent: #257de0;
+    --accent-soft: rgba(37, 125, 224, 0.10);
+    --track: #efefec;
+    --warn: #b45309;
+    --warn-soft: #fdf3e7;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121212;
+      --surface: #1b1b1b;
+      --border: #2c2c2c;
+      --text: #efefef;
+      --text-2: #b3b3b3;
+      --text-3: #8c8c8c;
+      --accent: #338ced;
+      --accent-soft: rgba(51, 140, 237, 0.14);
+      --track: #262626;
+      --warn: #f0a447;
+      --warn-soft: #2a2117;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 400 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 16px 48px; }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  header p { margin: 4px 0 0; color: var(--text-2); font-size: 13px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  section { margin-top: 14px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 14px; }
+  h2 small { font-weight: 400; color: var(--text-3); margin-left: 6px; }
+
+  .hero { margin-top: 20px; padding: 22px 18px; }
+  .hero .label { color: var(--text-2); font-size: 13px; }
+  .hero .value { font-size: clamp(32px, 9vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; }
+  .hero .meta { color: var(--text-3); font-size: 13px; margin-top: 6px; }
+  .progress { height: 6px; background: var(--track); border-radius: 99px; margin-top: 16px; overflow: hidden; }
+  .progress span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .tile { padding: 14px; }
+  .tile .label { color: var(--text-2); font-size: 12px; line-height: 1.35; }
+  .tile .value { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
+  .tile .sub { color: var(--text-3); font-size: 12px; }
+  .tile.warn { background: var(--warn-soft); border-color: transparent; }
+  .tile.warn .value { color: var(--warn); }
+  @media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+
+  /* Tren harian: kolom */
+  .cols { position: relative; height: 170px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
+          border-bottom: 1px solid var(--border); }
+  .col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center;
+         background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+  .col i { display: block; width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0;
+           transition: opacity .2s; }
+  .col.zero i { background: var(--track); height: 2px !important; border-radius: 0; }
+  .cols:hover .col i, .cols:focus-within .col i { opacity: .45; }
+  .cols .col:hover i, .cols .col:focus-visible i { opacity: 1; }
+  .col:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .gridline { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--border); pointer-events: none; }
+  .gridline span { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--text-3); background: var(--surface); padding-left: 4px; }
+  .xaxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-top: 6px; }
+  .tip { position: absolute; pointer-events: none; transform: translate(-50%, -100%); background: var(--text); color: var(--surface);
+         font-size: 12px; padding: 6px 8px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .15s; z-index: 2; }
+  .tip.show { opacity: 1; }
+
+  /* Batang horizontal */
+  .rows { display: grid; gap: 12px; }
+  .row .top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .row .top .n { font-weight: 500; }
+  .row .top .v { font-weight: 600; white-space: nowrap; }
+  .row .top .v small { color: var(--text-3); font-weight: 400; margin-left: 6px; }
+  .bar { height: 8px; background: var(--track); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+  .note { color: var(--text-3); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+  .empty { color: var(--text-3); font-size: 14px; padding: 8px 0; }
+  .err { color: var(--warn); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Pengeluaran KKN Kuningan</h1>
+    <p id="updated">Memuat data…</p>
+  </header>
+
+  <div class="card hero">
+    <div class="label">Total pengeluaran selama di Kuningan</div>
+    <div class="value" id="total">–</div>
+    <div class="meta" id="hero-meta"></div>
+    <div class="progress" id="progress" hidden><span></span></div>
+  </div>
+
+  <div class="tiles">
+    <div class="card tile"><div class="label">Rata-rata pribadi</div><div class="value" id="avg-person">–</div><div class="sub">per orang per hari</div></div>
+    <div class="card tile"><div class="label">Rata-rata kelompok</div><div class="value" id="avg-group">–</div><div class="sub">per hari</div></div>
+    <div class="card tile"><div class="label">Hari berjalan</div><div class="value" id="days">–</div><div class="sub" id="days-sub"></div></div>
+    <div class="card tile" id="check-tile"><div class="label">Perlu dicek</div><div class="value" id="check">–</div><div class="sub">catatan belum pasti</div></div>
+  </div>
+
+  <section class="card">
+    <h2>Tren harian <small>total kelompok per hari</small></h2>
+    <div class="cols" id="daily" role="list"></div>
+    <div class="xaxis"><span id="x-start"></span><span id="x-end"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Per kategori</h2>
+    <div class="rows" id="cats"></div>
+  </section>
+
+  <section class="card">
+    <h2>Per orang <small>total · rata-rata per hari</small></h2>
+    <div class="rows" id="people"></div>
+  </section>
+
+  <p class="note">
+    Hanya pengeluaran <b>pribadi</b> anggota selama di Kuningan, dicatat lewat Discord kelompok.
+    Pengeluaran proker dan belanja online tidak dihitung. Catatan yang masih “perlu dicek” belum masuk angka.
+    Data diperbarui otomatis ±15 menit sekali.
+  </p>
+</div>
+
+<script>
+(function () {
+  var BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+  var HARI = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+  function rp(n) { return "Rp " + Math.round(n).toLocaleString("id-ID"); }
+  function rpShort(n) {
+    if (n >= 1e6) return "Rp " + (n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
+    if (n >= 1e3) return "Rp " + Math.round(n / 1e3).toLocaleString("id-ID") + " rb";
+    return rp(n);
+  }
+  function d(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function tgl(iso) { var x = d(iso); return x.getDate() + " " + BULAN[x.getMonth()]; }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  }
+
+  function bars(container, items, extra) {
+    container.innerHTML = "";
+    if (!items.length) { container.appendChild(el("div", "empty", "Belum ada data.")); return; }
+    var max = Math.max.apply(null, items.map(function (i) { return i.total; })) || 1;
+    items.forEach(function (i) {
+      var row = el("div", "row");
+      var top = el("div", "top");
+      top.appendChild(el("span", "n", esc(i.nama)));
+      top.appendChild(el("span", "v", rp(i.total) + (extra ? "<small>" + extra(i) + "</small>" : "")));
+      var bar = el("div", "bar");
+      var fill = el("span");
+      fill.style.width = (i.total / max * 100).toFixed(1) + "%";
+      bar.appendChild(fill);
+      row.appendChild(top); row.appendChild(bar);
+      container.appendChild(row);
+    });
+  }
+
+  function daily(data) {
+    var box = $("daily");
+    box.innerHTML = "";
+    var days = data.harian;
+    if (!days.length) { box.appendChild(el("div", "empty", "Belum ada data.")); return; }
+    var max = niceMax(Math.max.apply(null, days.map(function (x) { return x.total; })));
+    [0.5, 1].forEach(function (f) {
+      var g = el("div", "gridline");
+      g.style.bottom = (f * 100) + "%";
+      g.appendChild(el("span", null, rpShort(max * f)));
+      box.appendChild(g);
+    });
+    var tip = el("div", "tip");
+    box.appendChild(tip);
+    days.forEach(function (x) {
+      var b = el("button", "col" + (x.total ? "" : " zero"));
+      b.type = "button";
+      b.setAttribute("role", "listitem");
+      var dd = d(x.tanggal);
+      var label = HARI[dd.getDay()] + ", " + tgl(x.tanggal) + " · " + rp(x.total);
+      b.setAttribute("aria-label", label);
+      var i = el("i");
+      i.style.height = (x.total / max * 100).toFixed(1) + "%";
+      b.appendChild(i);
+      function show() {
+        tip.textContent = label;
+        var r = b.getBoundingClientRect(), pr = box.getBoundingClientRect();
+        var left = r.left - pr.left + r.width / 2;
+        left = Math.max(70, Math.min(pr.width - 70, left));
+        var top = Math.max(0, (pr.bottom - pr.top) * (1 - x.total / max) - 6);
+        tip.style.left = left + "px"; tip.style.top = top + "px";
+        tip.classList.add("show");
+      }
+      function hide() { tip.classList.remove("show"); }
+      b.addEventListener("mouseenter", show); b.addEventListener("focus", show);
+      b.addEventListener("click", show);
+      b.addEventListener("mouseleave", hide); b.addEventListener("blur", hide);
+      box.appendChild(b);
+    });
+    $("x-start").textContent = tgl(days[0].tanggal);
+    $("x-end").textContent = tgl(days[days.length - 1].tanggal);
+  }
+
+  function render(data) {
+    var up = new Date(data.diperbarui);
+    $("updated").textContent = "Diperbarui " + up.getDate() + " " + BULAN[up.getMonth()] + " " + up.getFullYear() +
+      ", " + String(up.getHours()).padStart(2, "0") + "." + String(up.getMinutes()).padStart(2, "0") + " WIB";
+    $("total").textContent = rp(data.total);
+    $("hero-meta").textContent = data.jumlah_catatan + " catatan · " + data.jumlah_anggota + " anggota · sejak " + tgl(data.mulai);
+    if (data.total_hari_kkn) {
+      var pct = Math.min(100, data.hari_berjalan / data.total_hari_kkn * 100);
+      $("progress").hidden = false;
+      $("progress").firstElementChild.style.width = pct.toFixed(1) + "%";
+      $("progress").setAttribute("aria-label", "Hari ke-" + data.hari_berjalan + " dari " + data.total_hari_kkn);
+    }
+    $("avg-person").textContent = rp(data.rata_pribadi_per_hari);
+    $("avg-group").textContent = rp(data.rata_kelompok_per_hari);
+    $("days").textContent = data.hari_berjalan;
+    $("days-sub").textContent = data.total_hari_kkn ? "dari " + data.total_hari_kkn + " hari" : "hari";
+    $("check").textContent = data.perlu_dicek;
+    if (data.perlu_dicek > 0) $("check-tile").classList.add("warn");
+    daily(data);
+    var tot = data.total || 1;
+    bars($("cats"), data.kategori, function (i) { return Math.round(i.total / tot * 100) + "%"; });
+    bars($("people"), data.anggota, function (i) { return rp(i.per_hari) + "/hr"; });
+  }
+
+  fetch("data.json?t=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(function () { $("updated").innerHTML = '<span class="err">Data belum tersedia. Coba muat ulang beberapa saat lagi.</span>'; });
+})();
+</script>
+</body>
+</html>

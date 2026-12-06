@@ -11,3 +11,5 @@ __pycache__/
 .DS_Store
 # Data uji lokal (foto struk asli)
 contoh-struk/
+site/data.json
+.claude/

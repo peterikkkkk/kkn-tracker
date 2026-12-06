@@ -20,11 +20,16 @@ concurrency:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 jobs:
   proses:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,3 +53,18 @@ jobs:
           CH: ${{ inputs.channel_id }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
+      - name: Buat data dashboard (tanpa foto / isi chat)
+        if: ${{ always() }}
+        run: python -m tracker dashboard --out site/data.json
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+      - uses: actions/configure-pages@v5
+        if: ${{ always() }}
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ always() }}
+        with:
+          path: site
+      - id: deploy
+        if: ${{ always() }}
+        uses: actions/deploy-pages@v4

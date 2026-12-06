@@ -106,6 +106,18 @@ def cmd_rekap(args):
     print("Rekap terkirim:\n" + text)
 
 
+def cmd_dashboard(args):
+    from .dashboard import build_data, write_data
+
+    store = open_store()
+    store.load()
+    antre = sum(1 for p in store.pesan.values() if p.get("Status") == "antre")
+    data = build_data(store.catatan, [m.nama for m in store.members], store.settings, antre)
+    path = write_data(data, args.out)
+    print(f"Data dashboard ditulis ke {path}: total {data['total']}, {data['jumlah_catatan']} catatan, "
+          f"{data['hari_berjalan']} hari.")
+
+
 def cmd_hapus_uji(args):
     store = open_store()
     n_pesan, n_catatan = store.delete_channel_rows(args.channel)
@@ -135,6 +147,9 @@ def main(argv=None):
     r.add_argument("--tanggal", help="YYYY-MM-DD (default: hari ini WIB)")
     r.add_argument("--lihat", action="store_true", help="hanya tampilkan, jangan kirim")
     r.set_defaults(fn=cmd_rekap)
+    db = sub.add_parser("dashboard")
+    db.add_argument("--out", default="site/data.json")
+    db.set_defaults(fn=cmd_dashboard)
     h = sub.add_parser("hapus-uji")
     h.add_argument("channel")
     h.set_defaults(fn=cmd_hapus_uji)
