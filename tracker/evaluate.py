@@ -142,24 +142,14 @@ def _evaluate_item(item: dict, ctx: Context) -> dict:
     shares: list[Member] = [payer]
     outsiders: list[str] = []
     if not problem and item.get("patungan"):
-        names = [p.strip() for p in (item.get("peserta") or []) if p and p.strip()]
-        for p in names:
-            m = match_member(ctx.members, p)
-            if m is payer:
-                continue
-            if m and m not in shares:
-                shares.append(m)
-            elif not m and p.lower() not in [o.lower() for o in outsiders]:
-                outsiders.append(p)
-        disebut = len(shares) + len(outsiders)
-        jumlah = item.get("jumlah_orang")
-        if not names:
-            problem = ("belum lengkap", f"Patungan {rupiah(total)} ({ket}). Bagi ke siapa saja?")
-        elif jumlah and int(jumlah) != disebut:
-            problem = ("belum lengkap", f"Katanya dibagi {jumlah}, tapi yang disebut {disebut} orang "
-                                        f"(termasuk {payer.nama}). Siapa saja tepatnya?")
+        res = _patungan_heads(item, payer, ctx.members)
+        if isinstance(res, str):
+            problem = ("belum lengkap", f"Patungan {rupiah(total)} ({ket}). {res}")
+        elif not res[0]:
+            problem = ("belum lengkap", f"Patungan {rupiah(total)} ({ket}). Anggota siapa saja yang ikut?")
         else:
-            n = disebut
+            shares, outsiders = res
+            n = len(shares) + len(outsiders)
 
     base = dict(Tanggal=d.isoformat(), Kategori=kategori, Keterangan=ket, **{"Sumber Tanggal": sumber})
     if problem:
@@ -169,18 +159,75 @@ def _evaluate_item(item: dict, ctx: Context) -> dict:
         return {"rows": [row], "lines": [f"❓ {question}"], "status": status}
 
     share = int(round(total / n))
+    anchor = payer if payer in shares else shares[0]  # sisa pembulatan masuk ke satu orang saja
     rows = []
     for m in shares:
-        nominal = total - share * (n - 1) if m is payer else share
+        nominal = total - share * (n - 1) if (m is anchor and not outsiders) else share
         rows.append(_row(ctx, 0, Anggota=m.nama, Nominal=nominal, **{"Total Transaksi": total},
                          Dibagi=n, Status="tercatat", **base))
     line = f"✅ Tercatat: {payer.nama} · {kategori} · {rupiah(total)} · {tgl_pendek(d)}"
-    if n > 1:
+    if n > 1 or payer not in shares:
         line += f" · dibagi {n}"
         line += f"\n   ↳ {rupiah(share)}/orang: " + ", ".join(m.nama for m in shares)
+        notes = []
+        if payer not in shares:
+            notes.append(f"{payer.nama} tidak ikut dihitung")
         if outsiders:
-            line += f" (bagian {', '.join(outsiders)} tidak dicatat, bukan anggota)"
+            notes.append(f"bagian {', '.join(outsiders)} tidak dicatat, bukan anggota")
+        if notes:
+            line += f" ({'; '.join(notes)})"
     return {"rows": rows, "lines": [line], "status": "tercatat"}
+
+
+def _patungan_heads(item: dict, payer: Member, members: list[Member]):
+    """Tentukan siapa saja yang ikut patungan.
+
+    Aturan (dari Peter):
+    - "semua" / "bagi 8" tanpa nama (8 = jumlah anggota) → semua anggota.
+    - "ber 7 kecuali brigitte" → semua anggota kecuali yang disebut.
+    - Nama disebut dan jumlahnya = angka pembagi ("bertiga jofan, rafiq, fadhil") → pengirim TIDAK ikut.
+    - Nama disebut dan angka pembagi = nama + 1, atau tanpa angka → pengirim ikut dihitung.
+    Mengembalikan (anggota_yang_dicatat, orang_luar) atau string pertanyaan kalau belum jelas.
+    """
+    names = [p.strip() for p in (item.get("peserta") or []) if p and p.strip()]
+    jumlah = int(item.get("jumlah_orang") or 0) or None
+
+    named: list[Member] = []
+    outsiders: list[str] = []
+    for p in names:
+        m = match_member(members, p)
+        if m and m not in named:
+            named.append(m)
+        elif not m and p.lower() not in [o.lower() for o in outsiders]:
+            outsiders.append(p)
+
+    excl: list[Member] = []
+    for k in item.get("kecuali") or []:
+        m = match_member(members, k)
+        if m is None:
+            return f"\"{k}\" tidak ada di daftar anggota. Siapa saja yang ikut?"
+        if m not in excl:
+            excl.append(m)
+
+    if item.get("semua_anggota") or excl or (jumlah == len(members) and not names):
+        group = [m for m in members if m not in excl]
+        group += [m for m in named if m not in group]
+        heads = len(group) + len(outsiders)
+        if jumlah and jumlah != heads:
+            kecuali = f" kecuali {', '.join(m.nama for m in excl)}" if excl else ""
+            return (f"Katanya dibagi {jumlah}, tapi semua anggota{kecuali} = {heads} orang. "
+                    "Siapa saja tepatnya?")
+        return group, outsiders
+
+    if not names:
+        return "Bagi ke siapa saja?"
+    k = len(named) + len(outsiders)
+    if payer in named or jumlah == k:
+        return named, outsiders                       # pengirim tidak ikut (atau sudah disebut sendiri)
+    if jumlah is None or jumlah == k + 1:
+        return [payer] + named, outsiders             # pengirim ikut dihitung
+    return (f"Katanya dibagi {jumlah}, tapi yang disebut {k} orang "
+            f"(atau {k + 1} kalau {payer.nama} ikut). Siapa saja tepatnya?")
 
 
 def summarize_rows(rows: list[dict]) -> str:

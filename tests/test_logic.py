@@ -91,6 +91,50 @@ class TestEvaluate(unittest.TestCase):
         out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
         self.assertEqual(out.pesan_status, "belum lengkap")
 
+    def test_patungan_payer_excluded(self):
+        # "patungan bertiga jofan, rafiq, fadhil" dari Peter → Peter tidak dihitung
+        it = item(total=60000, patungan=True, jumlah_orang=3, peserta=["jofan", "rafiq", "fadhil"])
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
+        self.assertEqual(out.pesan_status, "selesai")
+        self.assertEqual(sorted(r["Anggota"] for r in out.rows), ["Fadhil", "Jofan", "Rafiq"])
+        self.assertTrue(all(r["Nominal"] == 20000 for r in out.rows))
+        self.assertIn("Peter tidak ikut dihitung", out.reply)
+
+    def test_patungan_payer_included_when_count_plus_one(self):
+        it = item(total=60000, patungan=True, jumlah_orang=3, peserta=["jofan", "rafiq"])
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
+        self.assertEqual(sorted(r["Anggota"] for r in out.rows), ["Jofan", "Peter", "Rafiq"])
+
+    def test_patungan_all_by_count(self):
+        it = item(total=80000, patungan=True, jumlah_orang=8)
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
+        self.assertEqual(out.pesan_status, "selesai")
+        self.assertEqual(len(out.rows), 8)
+        self.assertTrue(all(r["Nominal"] == 10000 for r in out.rows))
+
+    def test_patungan_all_by_word(self):
+        it = item(total=80000, patungan=True, semua_anggota=True)
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Grace"))
+        self.assertEqual(len(out.rows), 8)
+
+    def test_patungan_except(self):
+        it = item(total=70000, patungan=True, jumlah_orang=7, kecuali=["brigitte"])
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
+        self.assertEqual(out.pesan_status, "selesai")
+        names = [r["Anggota"] for r in out.rows]
+        self.assertEqual(len(names), 7)
+        self.assertNotIn("Brigitte", names)
+
+    def test_patungan_except_count_mismatch(self):
+        it = item(total=70000, patungan=True, jumlah_orang=6, kecuali=["brigitte"])
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
+        self.assertEqual(out.pesan_status, "belum lengkap")
+
+    def test_patungan_seven_without_names_asks(self):
+        it = item(total=70000, patungan=True, jumlah_orang=7)
+        out = evaluate({"jenis": "pengeluaran", "item": [it]}, ctx("Peter"))
+        self.assertEqual(out.pesan_status, "belum lengkap")
+
     def test_proker_online(self):
         self.assertIn("proker", evaluate({"jenis": "proker", "item": []}, ctx()).reply)
         self.assertIn("online", evaluate({"jenis": "online", "item": []}, ctx()).reply)

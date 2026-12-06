@@ -27,12 +27,15 @@ SCHEMA = {
                     "patungan": {"type": "BOOLEAN"},
                     "jumlah_orang": {"type": "INTEGER", "nullable": True},
                     "peserta": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "semua_anggota": {"type": "BOOLEAN"},
+                    "kecuali": {"type": "ARRAY", "items": {"type": "STRING"}},
                     "yakin": {"type": "BOOLEAN"},
                     "catatan_ragu": {"type": "STRING", "nullable": True},
                 },
                 "required": ["keterangan", "kategori", "total", "sumber_tanggal", "patungan", "peserta", "yakin"],
                 "propertyOrdering": ["untuk", "keterangan", "kategori", "total", "tanggal", "sumber_tanggal",
-                                     "patungan", "jumlah_orang", "peserta", "yakin", "catatan_ragu"],
+                                     "patungan", "jumlah_orang", "peserta", "semua_anggota", "kecuali", "yakin",
+                                     "catatan_ragu"],
             },
         },
     },
@@ -70,8 +73,12 @@ Aturan isi "item" (satu pesan bisa berisi beberapa pengeluaran, mis. "makan 15k,
 2. "untuk": kalau pesan/baris diawali nama anggota lalu titik dua (mis. "brigitte: makan 15k"), isi nama itu
    (pengeluaran itu milik orang tersebut, pengirim hanya menitipkan). Selain itu null.
 3. "patungan": true kalau disebut dibagi / bagi / patungan / split / dibayarin bareng.
-   "jumlah_orang" = jumlah orang yang disebut (termasuk pembayar), null kalau tidak disebut.
-   "peserta" = nama orang LAIN yang ikut (selain pembayar), ditulis persis seperti di pesan; kosong kalau tidak disebut.
+   "jumlah_orang" = angka pembagi yang disebut ("bagi 5", "bertiga" = 3, "ber 8" = 8), null kalau tidak disebut.
+   "peserta" = SEMUA nama yang disebut ikut patungan, ditulis persis seperti di pesan (termasuk nama pengirim
+   kalau ia menyebut dirinya); kosong kalau tidak ada nama.
+   "semua_anggota" = true kalau disebut semua / semuanya / satu kelompok / satu posko / seluruh anggota.
+   "kecuali" = nama yang disebut TIDAK ikut (mis. "ber 7 kecuali brigitte" → ["brigitte"]); kosong kalau tidak ada.
+   Jangan menghitung sendiri siapa yang ikut; cukup salin angka & nama yang ditulis.
 4. "tanggal" (YYYY-MM-DD): kalau chat menyebut tanggal/hari ("kemarin", "tgl 5", "senin") pakai itu, sumber "chat";
    kalau tidak, pakai tanggal di struk/bukti, sumber "struk"; kalau tidak ada, null dengan sumber "pesan".
    Tahun 2 digit = 20xx. Tanggal tidak boleh setelah tanggal pesan dikirim.
