@@ -76,7 +76,7 @@
   .cols { position: relative; height: 170px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
           border-bottom: 1px solid var(--border); }
   .col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center;
-         background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+         background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; position: relative; z-index: 1; }
   .col i { display: block; width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0;
            transition: opacity .2s; }
   .col.zero i { background: var(--track); height: 2px !important; border-radius: 0; }
@@ -253,7 +253,7 @@
     daily(data);
     var tot = data.total || 1;
     bars($("cats"), data.kategori, function (i) { return Math.round(i.total / tot * 100) + "%"; });
-    bars($("people"), data.anggota, function (i) { return rp(i.per_hari) + "/hr"; });
+    bars($("people"), data.anggota, function (i) { return rp(i.per_hari) + "/hari"; });
   }
 
   fetch("data.json?t=" + Date.now(), { cache: "no-store" })
