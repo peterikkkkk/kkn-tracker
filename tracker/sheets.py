@@ -209,6 +209,18 @@ class Store:
         v = self.settings.get(key, "")
         return v if v != "" else default
 
+    def set_setting(self, key: str, value: str, keterangan: str = "") -> str:
+        """Tulis satu pengaturan di tab Pengaturan (buat baris baru kalau belum ada). Mengembalikan nilai lama."""
+        ws = self.ws(TAB_PENGATURAN)
+        rows = ws.get_all_values()
+        self.settings[key] = value
+        for i, r in enumerate(rows, start=1):
+            if r and r[0].strip() == key:
+                ws.update(range_name=f"B{i}", values=[[value]], value_input_option="RAW")
+                return r[1] if len(r) > 1 else ""
+        ws.append_rows([[key, value, keterangan]], value_input_option="RAW", table_range="A1")
+        return ""
+
     def setting_int(self, key: str, default: int) -> int:
         v = parse_int(self.settings.get(key))
         return v if v is not None else default

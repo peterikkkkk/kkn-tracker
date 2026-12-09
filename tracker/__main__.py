@@ -89,36 +89,49 @@ def cmd_proses(_):
 
 def cmd_rekap(args):
     from .discord_api import Discord
-    from .rekap import build_rekap, split_message
+    from .rekap import build_rekap, split_message, tanggal_rekap
+    from .util import now_wib
 
     store = open_store()
     store.load()
-    day = parse_date(args.tanggal) if args.tanggal else today_wib()
+    terakhir = parse_date(store.setting("rekap_terakhir"))
+    if args.tanggal:
+        day = parse_date(args.tanggal)
+        if day is None:
+            print(f"❌ Tanggal tidak dikenali: {args.tanggal!r} (pakai YYYY-MM-DD)")
+            sys.exit(2)
+        days = [day]
+        if not args.lihat and not args.paksa and terakhir and day <= terakhir:
+            print(f"Rekap {day} sudah pernah dikirim (rekap_terakhir = {terakhir}). Tidak dikirim lagi; "
+                  "pakai --paksa untuk mengirim ulang.")
+            return
+    else:
+        days = tanggal_rekap(now_wib(), terakhir, parse_date(store.setting("tanggal_mulai_kkn")),
+                             parse_date(store.setting("tanggal_selesai_kkn")))
+        if not days:
+            print(f"Tidak ada rekap yang perlu dikirim (rekap_terakhir = {terakhir}).")
+            return
     antre = sum(1 for p in store.pesan.values() if p.get("Status") == "antre")
-    text = build_rekap(store.catatan, [m.nama for m in store.members], day, antre,
-                       store.setting("link_dashboard"))
-    if args.lihat:
-        print(text)
-        return
-    dc = Discord(config.get("DISCORD_BOT_TOKEN"))
-    for chunk in split_message(text):
-        dc.send(config.get("CHANNEL_ID"), chunk)
-    print("Rekap terkirim:\n" + text)
+    dc = None if args.lihat else Discord(config.get("DISCORD_BOT_TOKEN"))
+    for day in days:
+        text = build_rekap(store.catatan, [m.nama for m in store.members], day, antre,
+                           store.setting("link_dashboard"))
+        if args.lihat:
+            print(text + "\n")
+            continue
+        for chunk in split_message(text):
+            dc.send(config.get("CHANNEL_ID"), chunk)
+        if not args.uji and (terakhir is None or day > terakhir):
+            store.set_setting("rekap_terakhir", day.isoformat(), "Tanggal rekap harian terakhir yang terkirim (otomatis)")
+            terakhir = day
+        print("Rekap terkirim:\n" + text + "\n")
 
 
 def cmd_atur(args):
-    from .sheets import TAB_PENGATURAN
-
     store = open_store()
-    ws = store.ws(TAB_PENGATURAN)
-    rows = ws.get_all_values()
-    for i, r in enumerate(rows, start=1):
-        if r and r[0].strip() == args.kunci:
-            ws.update(range_name=f"B{i}", values=[[args.nilai]], value_input_option="RAW")
-            print(f"Pengaturan {args.kunci} = {args.nilai!r} (sebelumnya {r[1] if len(r) > 1 else ''!r})")
-            return
-    ws.append_rows([[args.kunci, args.nilai, ""]], value_input_option="RAW", table_range="A1")
-    print(f"Pengaturan baru {args.kunci} = {args.nilai!r}")
+    store.load()
+    lama = store.set_setting(args.kunci, args.nilai)
+    print(f"Pengaturan {args.kunci} = {args.nilai!r} (sebelumnya {lama!r})")
 
 
 def cmd_dashboard(args):
@@ -161,6 +174,8 @@ def main(argv=None):
     r = sub.add_parser("rekap")
     r.add_argument("--tanggal", help="YYYY-MM-DD (default: hari ini WIB)")
     r.add_argument("--lihat", action="store_true", help="hanya tampilkan, jangan kirim")
+    r.add_argument("--paksa", action="store_true", help="kirim walaupun tanggal itu sudah pernah direkap")
+    r.add_argument("--uji", action="store_true", help="kirim ke channel uji tanpa menandai rekap_terakhir")
     r.set_defaults(fn=cmd_rekap)
     a = sub.add_parser("atur")
     a.add_argument("kunci")

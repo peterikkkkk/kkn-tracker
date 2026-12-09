@@ -2,18 +2,25 @@ name: Rekap harian (23.00 WIB)
 
 on:
   schedule:
-    - cron: "0 16 * * *"   # 16.00 UTC = 23.00 WIB (bisa telat 5-30 menit)
+    # Pemicu utama: Google Apps Script (lihat apps-script/pemicu.gs). Cron GitHub ini hanya cadangan:
+    # jadwal GitHub bisa telat berjam-jam, tapi rekap tidak akan dobel (dicatat di Pengaturan: rekap_terakhir).
+    - cron: "0 16 * * *"   # 16.00 UTC = 23.00 WIB
   workflow_dispatch:
     inputs:
       tanggal:
-        description: "Tanggal rekap (YYYY-MM-DD), kosong = hari ini"
+        description: "Tanggal rekap (YYYY-MM-DD). Kosong = otomatis (hari ini kalau sudah lewat 22.00 WIB, selain itu kemarin; yang terlewat ikut dikirim)"
         required: false
+      paksa:
+        description: "Kirim walaupun tanggal itu sudah pernah direkap"
+        type: boolean
+        default: false
       channel_id:
         description: "ID channel uji (kosong = channel utama)"
         required: false
 
+# Grup sendiri: kalau satu grup dengan proses.yml, rekap yang sedang menunggu bisa tergeser run proses baru.
 concurrency:
-  group: tracker
+  group: rekap
   cancel-in-progress: false
 
 permissions:
@@ -36,15 +43,14 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Proses pesan terakhir dulu
-        run: python -m tracker proses
-        continue-on-error: true
       - name: Kirim rekap
         env:
           TANGGAL: ${{ inputs.tanggal }}
+          PAKSA: ${{ inputs.paksa && '--paksa' || '' }}
+          UJI: ${{ inputs.channel_id && '--uji' || '' }}
         run: |
           if [ -n "$TANGGAL" ]; then
-            python -m tracker rekap --tanggal "$TANGGAL"
+            python -m tracker rekap --tanggal "$TANGGAL" $PAKSA $UJI
           else
-            python -m tracker rekap
+            python -m tracker rekap $UJI
           fi

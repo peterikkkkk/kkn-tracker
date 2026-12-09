@@ -228,6 +228,35 @@ class FakeDiscord:
         return {"id": uid, "username": "ayambawang"}
 
 
+class TestTanggalRekap(unittest.TestCase):
+    def t(self, *a):
+        from tracker.rekap import tanggal_rekap
+        return tanggal_rekap(*a)
+
+    def test_late_run_recaps_yesterday(self):
+        from tracker.util import WIB
+        now = dt.datetime(2026, 12, 9, 8, 44, tzinfo=WIB)
+        self.assertEqual(self.t(now, dt.date(2026, 12, 7)), [dt.date(2026, 12, 8)])
+
+    def test_on_time(self):
+        from tracker.util import WIB
+        now = dt.datetime(2026, 12, 9, 23, 2, tzinfo=WIB)
+        self.assertEqual(self.t(now, dt.date(2026, 12, 8)), [dt.date(2026, 12, 9)])
+        self.assertEqual(self.t(now, dt.date(2026, 12, 9)), [])  # sudah terkirim → tidak dobel
+
+    def test_catch_up_and_bounds(self):
+        from tracker.util import WIB
+        now = dt.datetime(2026, 12, 9, 23, 0, tzinfo=WIB)
+        self.assertEqual(self.t(now, dt.date(2026, 12, 6)), [dt.date(2026, 12, 7), dt.date(2026, 12, 8),
+                                                             dt.date(2026, 12, 9)])
+        self.assertEqual(len(self.t(now, dt.date(2026, 12, 1))), 3)
+        self.assertEqual(self.t(now, None), [dt.date(2026, 12, 9)])
+        late = dt.datetime(2026, 12, 23, 1, 0, tzinfo=WIB)
+        self.assertEqual(self.t(late, dt.date(2026, 12, 21), None, dt.date(2026, 12, 22)), [dt.date(2026, 12, 22)])
+        self.assertEqual(self.t(dt.datetime(2026, 12, 24, 23, 0, tzinfo=WIB), dt.date(2026, 12, 22), None,
+                                dt.date(2026, 12, 22)), [])
+
+
 class TestSyncMembers(unittest.TestCase):
     def test_username_fixed_moves_rows(self):
         from tracker.processor import Processor

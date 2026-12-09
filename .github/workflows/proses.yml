@@ -2,7 +2,9 @@ name: Proses catatan (tiap 15 menit)
 
 on:
   schedule:
-    - cron: "4,19,34,49 * * * *"   # tiap 15 menit (bisa telat 5-30 menit)
+    # Pemicu utama: Google Apps Script tiap 15 menit (lihat apps-script/pemicu.gs).
+    # Cron GitHub ini hanya cadangan: kenyataannya cuma jalan tiap beberapa jam.
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
     inputs:
       channel_id:

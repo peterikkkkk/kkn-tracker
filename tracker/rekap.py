@@ -75,6 +75,30 @@ def build_rekap(catatan: list[dict], members: list[str], today: dt.date, antre: 
     return "\n".join(lines)
 
 
+JAM_REKAP_HARI_INI = 22  # run mulai jam 22.00 WIB merekap hari ini; sebelum itu merekap kemarin
+
+
+def tanggal_rekap(now: dt.datetime, terakhir: dt.date | None, mulai: dt.date | None = None,
+                  selesai: dt.date | None = None, maks_hari: int = 3) -> list[dt.date]:
+    """Tanggal yang perlu direkap saat run otomatis (tanpa --tanggal).
+
+    Run yang telat (mis. 08.44 WIB) merekap KEMARIN, bukan hari ini. Hari yang belum terkirim ikut
+    dikirim (maks `maks_hari` hari terakhir), dan tanggal yang sudah terkirim tidak dikirim lagi."""
+    target = now.date() if now.hour >= JAM_REKAP_HARI_INI else now.date() - dt.timedelta(days=1)
+    if selesai:
+        target = min(target, selesai)
+    start = terakhir + dt.timedelta(days=1) if terakhir else target
+    start = max(start, target - dt.timedelta(days=maks_hari - 1))
+    if mulai:
+        start = max(start, mulai)
+    out = []
+    d = start
+    while d <= target:
+        out.append(d)
+        d += dt.timedelta(days=1)
+    return out
+
+
 def split_message(text: str, limit: int = 1900) -> list[str]:
     chunks, cur = [], ""
     for line in text.split("\n"):
