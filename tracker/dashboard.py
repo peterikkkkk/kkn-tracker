@@ -28,8 +28,10 @@ def build_data(catatan: list[dict], members: list[str], settings: dict, antre: i
     per_orang = defaultdict(int)
     per_kat = defaultdict(int)
     per_hari = defaultdict(int)
+    orang_kat = defaultdict(lambda: defaultdict(int))
     for r in rows:
         per_orang[r.get("Anggota")] += r["_nom"]
+        orang_kat[r.get("Anggota")][r.get("Kategori") or "Lainnya"] += r["_nom"]
         per_kat[r.get("Kategori") or "Lainnya"] += r["_nom"]
         per_hari[r["_tgl"]] += r["_nom"]
 
@@ -55,7 +57,8 @@ def build_data(catatan: list[dict], members: list[str], settings: dict, antre: i
         "perlu_dicek": len(problems(catatan)),
         "antre": antre,
         "anggota": sorted(
-            ({"nama": n, "total": per_orang.get(n, 0), "per_hari": round(per_orang.get(n, 0) / hari)}
+            ({"nama": n, "total": per_orang.get(n, 0), "per_hari": round(per_orang.get(n, 0) / hari),
+              "kategori_terbesar": _terbesar(orang_kat.get(n), per_orang.get(n, 0))}
              for n in names),
             key=lambda x: -x["total"],
         ),
@@ -65,6 +68,14 @@ def build_data(catatan: list[dict], members: list[str], settings: dict, antre: i
         ),
         "harian": harian,
     }
+
+
+def _terbesar(kat: dict | None, total: int) -> dict | None:
+    """Kategori pengeluaran terbesar satu anggota (seri: urutan daftar kategori)."""
+    if not kat or total <= 0:
+        return None
+    nama = max(kat, key=lambda k: (kat[k], -KATEGORI.index(k) if k in KATEGORI else -99))
+    return {"nama": nama, "total": kat[nama], "persen": round(kat[nama] / total * 100)}
 
 
 def write_data(data: dict, out: str) -> Path:

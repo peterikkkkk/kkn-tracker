@@ -97,6 +97,7 @@
   .row .top .v { font-weight: 600; white-space: nowrap; }
   .row .top .v small { color: var(--text-3); font-weight: 400; margin-left: 6px; }
   .bar { height: 8px; background: var(--track); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .row .sub { color: var(--text-3); font-size: 12px; margin-top: 5px; }
   .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
 
   .note { color: var(--text-3); font-size: 12px; margin-top: 18px; line-height: 1.6; }
@@ -171,7 +172,7 @@
     return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
   }
 
-  function bars(container, items, extra) {
+  function bars(container, items, extra, sub) {
     container.innerHTML = "";
     if (!items.length) { container.appendChild(el("div", "empty", "Belum ada data.")); return; }
     var max = Math.max.apply(null, items.map(function (i) { return i.total; })) || 1;
@@ -185,6 +186,8 @@
       fill.style.width = (i.total / max * 100).toFixed(1) + "%";
       bar.appendChild(fill);
       row.appendChild(top); row.appendChild(bar);
+      var s = sub && sub(i);
+      if (s) row.appendChild(el("div", "sub", s));
       container.appendChild(row);
     });
   }
@@ -253,7 +256,10 @@
     daily(data);
     var tot = data.total || 1;
     bars($("cats"), data.kategori, function (i) { return Math.round(i.total / tot * 100) + "%"; });
-    bars($("people"), data.anggota, function (i) { return rp(i.per_hari) + "/hari"; });
+    bars($("people"), data.anggota, function (i) { return rp(i.per_hari) + "/hari"; }, function (i) {
+      var k = i.kategori_terbesar;
+      return k ? "Terbanyak: " + esc(k.nama) + " · " + rp(k.total) + " (" + k.persen + "%)" : "";
+    });
   }
 
   fetch("data.json?t=" + Date.now(), { cache: "no-store" })

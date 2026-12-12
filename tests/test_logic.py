@@ -228,6 +228,20 @@ class FakeDiscord:
         return {"id": uid, "username": "ayambawang"}
 
 
+class TestDashboard(unittest.TestCase):
+    def test_kategori_terbesar(self):
+        from tracker.dashboard import build_data
+        rows = [
+            {"Tanggal": "2026-12-06", "Anggota": "Rafiq", "Kategori": "Makan & Minum", "Nominal": 30000, "Status": "tercatat"},
+            {"Tanggal": "2026-12-06", "Anggota": "Rafiq", "Kategori": "Laundry", "Nominal": 10000, "Status": "tercatat"},
+            {"Tanggal": "2026-12-06", "Anggota": "Rafiq", "Kategori": "Laundry", "Nominal": 99000, "Status": "perlu dicek"},
+        ]
+        data = build_data(rows, DEFAULT_ANGGOTA, {"tanggal_mulai_kkn": "2026-12-03"})
+        by = {a["nama"]: a for a in data["anggota"]}
+        self.assertEqual(by["Rafiq"]["kategori_terbesar"], {"nama": "Makan & Minum", "total": 30000, "persen": 75})
+        self.assertIsNone(by["Grace"]["kategori_terbesar"])
+
+
 class TestTanggalRekap(unittest.TestCase):
     def t(self, *a):
         from tracker.rekap import tanggal_rekap
