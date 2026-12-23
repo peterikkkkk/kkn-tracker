@@ -16,6 +16,7 @@ KATEGORI = [
     "Kesehatan",
     "Pulsa & Internet",
     "Oleh-oleh",
+    "Hiburan",
     "Lainnya",
 ]
 

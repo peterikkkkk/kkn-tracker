@@ -86,7 +86,9 @@ Aturan isi "item" (satu pesan bisa berisi beberapa pengeluaran, mis. "makan 15k,
    JANGAN menulis nomor rekening, nomor HP, atau nama lengkap orang lain dari bukti transfer.
 6. "kategori": Makan & Minum = makan berat/nasi/warteg/katering; Jajan & Kopi = camilan, kopi, es, gorengan, minuman kekinian;
    Belanja Kebutuhan = sabun, sampo, tisu, galon, perlengkapan harian, minimarket; Transportasi = bensin, ojek, angkot, bus, parkir;
-   Laundry; Kesehatan = obat, apotek, klinik; Pulsa & Internet; Oleh-oleh = buah tangan untuk dibawa pulang; sisanya Lainnya.
+   Laundry; Kesehatan = obat, apotek, klinik; Pulsa & Internet; Oleh-oleh = buah tangan untuk dibawa pulang;
+   Hiburan = main/jalan-jalan/rekreasi: tiket wisata, ATV, flying fox, perosotan/slide, kolam renang, wahana,
+   karaoke, billiar, bioskop, game, sewa alat main; sisanya Lainnya (pakai Lainnya hanya kalau benar-benar tidak cocok).
 7. BEBERAPA foto / bukti dalam satu pesan: SETIAP bukti = SATU item sendiri, walaupun nominal, tujuan, atau
    waktunya mirip/sama. Jangan menganggapnya duplikat dan jangan pilih "ragu" hanya karena ada beberapa bukti.
    Teks pesan (mis. "minum") berlaku untuk semua bukti, kecuali pengirim merincinya per bukti.
