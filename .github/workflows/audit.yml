@@ -1,0 +1,60 @@
+name: Audit data (admin)
+
+# Log repo ini publik: isi data hanya keluar sebagai file terenkripsi (kunci di secret AUDIT_KEY).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "ekspor = unduh data terenkripsi; terapkan = jalankan file perbaikan terenkripsi"
+        type: choice
+        options: [ekspor, terapkan]
+        default: ekspor
+      perbaikan:
+        description: "(terapkan) file perbaikan JSON, terenkripsi AUDIT_KEY, base64"
+        required: false
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      SHEET_ID: ${{ secrets.SHEET_ID }}
+      CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+      AUDIT_KEY: ${{ secrets.AUDIT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ekspor (terenkripsi)
+        if: ${{ inputs.mode == 'ekspor' }}
+        run: |
+          python -m tracker ekspor --out audit-out
+          tar -czf - audit-out | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:AUDIT_KEY -out audit.enc
+          rm -rf audit-out
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.mode == 'ekspor' }}
+        with:
+          name: audit
+          path: audit.enc
+          retention-days: 1
+      - name: Terapkan perbaikan
+        if: ${{ inputs.mode == 'terapkan' }}
+        env:
+          PERBAIKAN: ${{ inputs.perbaikan }}
+        run: |
+          printf '%s' "$PERBAIKAN" | base64 -d | openssl enc -d -aes-256-cbc -pbkdf2 -pass env:AUDIT_KEY -out perbaikan.json
+          python -m tracker setup
+          python -m tracker terapkan perbaikan.json
+          rm -f perbaikan.json

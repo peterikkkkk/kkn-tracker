@@ -152,6 +152,21 @@ def cmd_hapus_uji(args):
     print(f"Data uji channel {args.channel} dihapus: {n_pesan} baris Pesan, {n_catatan} baris Catatan.")
 
 
+def cmd_ekspor(args):
+    from .audit import ekspor
+    from .discord_api import Discord
+
+    ekspor(open_store(), Discord(config.get("DISCORD_BOT_TOKEN")), config.get("CHANNEL_ID"), args.out)
+
+
+def cmd_terapkan(args):
+    import json
+
+    from .audit import terapkan
+
+    terapkan(open_store(), json.loads(open(args.file, encoding="utf-8").read()))
+
+
 def cmd_uji(args):
     from .uji import run_uji
 
@@ -187,6 +202,12 @@ def main(argv=None):
     h = sub.add_parser("hapus-uji")
     h.add_argument("channel")
     h.set_defaults(fn=cmd_hapus_uji)
+    e = sub.add_parser("ekspor", help="(admin) ekspor data untuk audit; dienkripsi oleh workflow")
+    e.add_argument("--out", default="audit-out")
+    e.set_defaults(fn=cmd_ekspor)
+    t = sub.add_parser("terapkan", help="(admin) terapkan file perbaikan JSON (membuat tab cadangan dulu)")
+    t.add_argument("file")
+    t.set_defaults(fn=cmd_terapkan)
     u = sub.add_parser("uji")
     u.add_argument("folder")
     u.set_defaults(fn=cmd_uji)
