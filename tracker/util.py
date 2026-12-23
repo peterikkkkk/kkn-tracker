@@ -17,6 +17,8 @@ KATEGORI = [
     "Pulsa & Internet",
     "Oleh-oleh",
     "Hiburan",
+    "Perawatan Diri",
+    "Nikotin",
     "Lainnya",
 ]
 
